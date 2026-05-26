@@ -18,6 +18,7 @@
     <div class="topbar-right">
       <nav class="top-nav" aria-label="主导航">
         <button class="top-nav-button active" data-page="workspace" type="button">工作台</button>
+        <button class="top-nav-button" data-page="settings" type="button">环境配置</button>
         <button class="top-nav-button" data-page="help" type="button">使用说明与原理</button>
       </nav>
       <div class="health" id="health">检查服务状态…</div>
@@ -158,6 +159,106 @@
     </section>
   </main>
 
+  <main class="settings-page app-page" id="page-settings" hidden>
+    <section class="card help-hero settings-hero">
+      <div>
+        <p class="eyebrow">环境配置</p>
+        <h2>填写必要的识别服务密钥，保存后立即生效</h2>
+        <p class="help-lead">可以直接在这里配置。系统会在本机安全保存这些信息，并立即用于后续处理。为了保护密钥安全，页面不会回显完整密钥，只显示是否已经配置。</p>
+      </div>
+      <div class="help-summary-card" id="settings-summary">
+        <strong>当前状态</strong>
+        <span>正在读取配置…</span>
+      </div>
+    </section>
+
+    <section class="card settings-section">
+      <h2>必要环境变量</h2>
+      <form id="settings-form" class="settings-form">
+        <div class="settings-grid">
+          <fieldset>
+            <legend>1. 阿里云 Document Mind（PDF 转 Word，必填）</legend>
+            <label>AccessKey ID
+              <input id="cfg-aliyun-id" type="text" autocomplete="off" placeholder="请粘贴你的 AccessKey ID" />
+              <span class="field-hint" id="cfg-aliyun-id-hint">未配置</span>
+            </label>
+            <label>AccessKey Secret
+              <input id="cfg-aliyun-secret" type="password" autocomplete="new-password" placeholder="请粘贴你的 AccessKey Secret" />
+              <span class="field-hint" id="cfg-aliyun-secret-hint">未配置</span>
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>2. 扫描件页码识别模型（推荐配置，可关闭）</legend>
+            <label>DashScope API Key
+              <input id="cfg-dash-key" type="password" autocomplete="new-password" placeholder="请粘贴你的 DashScope API Key" />
+              <span class="field-hint" id="cfg-dash-key-hint">未配置</span>
+            </label>
+            <label>API Base URL（可选）
+              <input id="cfg-dash-base" type="url" placeholder="通常不用填写" />
+              <span class="field-hint">如果你使用的是默认国内服务，这里保持空白即可。</span>
+            </label>
+            <label>视觉模型名
+              <input id="cfg-dash-model" type="text" placeholder="qwen3.6-plus / qwen3.6-flash / qwen-vl-ocr / qwen-vl-plus" />
+              <span class="field-hint">常见选项：qwen3.6-plus、qwen3.6-flash、qwen-vl-ocr、qwen-vl-plus。</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-llm-enabled" type="checkbox" />
+              启用扫描件页码 AI 识别
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>3. 朗读设置（通常不用修改）</legend>
+            <label>语速
+              <input id="cfg-tts-rate" type="text" placeholder="+0%" />
+            </label>
+            <label>音量
+              <input id="cfg-tts-volume" type="text" placeholder="+0%" />
+            </label>
+          </fieldset>
+        </div>
+
+        <div class="settings-actions">
+          <button class="primary" type="submit">保存并立即生效</button>
+          <button class="ghost" id="settings-refresh" type="button">重新读取</button>
+          <span class="muted" id="settings-message"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card settings-section">
+      <h2>如何获取 API Key</h2>
+      <div class="principle-list key-guide-list">
+        <article>
+          <h3>阿里云 Document Mind AccessKey</h3>
+          <ol>
+            <li>打开阿里云控制台，进入 RAM 访问控制。</li>
+            <li>建议创建 RAM 子用户，不要使用主账号 AccessKey。</li>
+            <li>给子用户授予文档智能 / Document Mind 相关调用权限。</li>
+            <li>在“AccessKey 管理”里创建 AccessKey，复制 AccessKey ID 和 AccessKey Secret。</li>
+            <li>回到本页填写 AccessKey ID 和 AccessKey Secret。</li>
+          </ol>
+          <p class="field-hint">用途：把 PDF 转成 DOCX，是主流程必需能力。</p>
+        </article>
+        <article>
+          <h3>DashScope API Key</h3>
+          <ol>
+            <li>打开阿里云百炼 / DashScope 控制台。</li>
+            <li>进入 API Key 管理页面，创建新的 API Key。</li>
+            <li>复制 API Key 填入本页。</li>
+            <li>如使用默认国内服务，API Base URL 不用填写。</li>
+            <li>模型名可选 qwen3.6-plus、qwen3.6-flash、qwen-vl-ocr、qwen-vl-plus。</li>
+          </ol>
+          <p class="field-hint">用途：扫描件没有文本层时，用视觉模型辅助识别页码顺序；关闭后主转换仍可运行。</p>
+        </article>
+      </div>
+      <div class="settings-warning">
+        <strong>为什么建议使用 AI 识别页码：</strong>很多扫描书没有可直接读取的页码文本，只靠普通 PDF 解析很难发现缺页、乱序或重复页。启用 AI 识别后，系统会尝试逐页识别页码并生成问题提示，能更早发现扫描质量问题。建议优先开启；如果暂时没有识别码，也可以先关闭，主转换流程仍可继续。
+      </div>
+    </section>
+  </main>
+
   <main class="help-page app-page" id="page-help" hidden>
     <section class="card help-hero">
       <div>
@@ -177,7 +278,7 @@
         <article class="guide-card">
           <span class="step-number">1</span>
           <h3>新建书籍项目</h3>
-          <p>在左侧填写书名、作者和朗读音色。书名会用于输出目录和 EPUB 标题，作者可不填。</p>
+          <p>在左侧填写书名、作者和朗读音色。书名会用于电子书标题，作者可不填。</p>
         </article>
         <article class="guide-card">
           <span class="step-number">2</span>
@@ -257,7 +358,7 @@
   </main>
 
   <footer>
-    <span>本地运行 · 配置见 .env / config.yaml · 输出保存在 output/&lt;book_id&gt;</span>
+    <span>本地运行 · 配置完成后即可上传 PDF 开始处理</span>
   </footer>
 
   <script src="/static/app.js"></script>

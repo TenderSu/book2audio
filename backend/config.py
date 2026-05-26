@@ -163,7 +163,7 @@ def load_config(config_path: Optional[Path] = None) -> AppConfig:
     """加载配置，先读 config.yaml，再用 .env 中相关变量覆盖。"""
 
     global _config
-    load_dotenv(PROJECT_ROOT / ".env", override=False)
+    load_dotenv(PROJECT_ROOT / ".env", override=True)
 
     cfg_path = config_path or (PROJECT_ROOT / "config.yaml")
     raw = _load_yaml(cfg_path)
@@ -355,6 +355,14 @@ def load_config(config_path: Optional[Path] = None) -> AppConfig:
     config.ensure_dirs()
     _config = config
     return config
+
+
+def reload_config() -> AppConfig:
+    """重新读取 config.yaml 与 .env，用于前端保存配置后热生效。"""
+
+    global _config
+    _config = None
+    return load_config()
 
 
 def get_config() -> AppConfig:

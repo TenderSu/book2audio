@@ -874,7 +874,8 @@ button.small {
   line-height: 1.7;
 }
 
-.help-page {
+.help-page,
+.settings-page {
   padding: 24px 32px;
   max-width: 1180px;
   margin: 0 auto;
@@ -999,6 +1000,109 @@ button.small {
   line-height: 1.8;
 }
 
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.settings-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0;
+  background: var(--surface);
+}
+
+.settings-form legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.settings-form input[type="text"],
+.settings-form input[type="password"],
+.settings-form input[type="url"] {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.settings-form input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+}
+
+.checkbox-label {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  color: var(--text) !important;
+}
+
+.checkbox-label input {
+  width: auto;
+}
+
+.field-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.settings-warning {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-left: 4px solid var(--warning);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.key-guide-list ol {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  color: var(--primary);
+}
+
 footer {
   padding: 14px 32px;
   font-size: 12px;
@@ -1032,7 +1136,8 @@ footer {
   }
   .help-hero,
   .guide-grid,
-  .principle-list {
+  .principle-list,
+  .settings-grid {
     grid-template-columns: 1fr;
   }
 }

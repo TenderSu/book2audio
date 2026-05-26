@@ -65,6 +65,17 @@ pip install -r requirements.txt
 
 ## 配置
 
+有两种配置方式：
+
+方式一：在前端配置
+
+1. 启动 Web 页面后，打开顶部“环境配置”。
+2. 填写阿里云 Document Mind 的 AccessKey ID / Secret。
+3. 按需填写 DashScope API Key、Base URL、模型名。
+4. 点击“保存并立即生效”。系统会写入本地 `.env` 并热更新当前服务进程。
+
+方式二：手动编辑 `.env`
+
 复制环境变量模板：
 
 ```bash
@@ -91,6 +102,23 @@ LLM_PAGE_NUMBER_ENABLED=false
 
 其他非敏感参数在 `config.yaml` 中修改，例如端口、目录、PDF 质检阈值、TTS 音色等。
 
+### 如何获取 API Key
+
+阿里云 Document Mind AccessKey：
+
+1. 登录阿里云控制台，进入 RAM 访问控制。
+2. 建议创建 RAM 子用户，不要使用主账号 AccessKey。
+3. 给子用户授予文档智能 / Document Mind 相关调用权限。
+4. 在“AccessKey 管理”中创建 AccessKey。
+5. 将 AccessKey ID 和 AccessKey Secret 填到前端“环境配置”或 `.env`。
+
+DashScope API Key：
+
+1. 打开阿里云百炼 / DashScope 控制台。
+2. 进入 API Key 管理页面并创建新的 API Key。
+3. Base URL 通常使用 `https://dashscope.aliyuncs.com/compatible-mode/v1`。
+4. 模型名建议 `qwen3.6-plus`；如只做 OCR，可尝试 `qwen-vl-ocr`。
+
 ## 启动 Web 页面
 
 ```bash
@@ -107,6 +135,7 @@ http://127.0.0.1:8000
 前端包含两个主页面：
 
 - 工作台：创建书籍、上传 PDF、处理、试听、下载、查看问题报告
+- 环境配置：在前端填写阿里云 / DashScope / TTS 相关配置，保存到本地 `.env` 并立即生效
 - 使用说明与原理：面向用户介绍使用流程和每个处理环节的原理
 
 ## Web 使用流程

@@ -33,11 +33,12 @@ def create_app() -> FastAPI:
 
     @app.get("/api/health")
     def health() -> dict:
+        current_cfg = get_config()
         return {
             "ok": True,
-            "input_dir": str(cfg.input_dir),
-            "output_dir": str(cfg.output_dir),
-            "aliyun_configured": bool(cfg.aliyun.access_key_id and cfg.aliyun.access_key_secret),
+            "input_dir": str(current_cfg.input_dir),
+            "output_dir": str(current_cfg.output_dir),
+            "aliyun_configured": bool(current_cfg.aliyun.access_key_id and current_cfg.aliyun.access_key_secret),
         }
 
     return app

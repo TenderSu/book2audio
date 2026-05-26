@@ -74,6 +74,20 @@ const api = {
     if (!res.ok) throw new Error("章节文本不可用");
     return res.json();
   },
+  async getSettings() {
+    const res = await fetch("/api/settings");
+    if (!res.ok) throw new Error(await safeError(res));
+    return res.json();
+  },
+  async saveSettings(payload) {
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(await safeError(res));
+    return res.json();
+  },
 };
 
 async function safeError(res) {
@@ -173,7 +187,23 @@ const els = {
   tabButtons: document.querySelectorAll(".tab-button"),
   topNavButtons: document.querySelectorAll(".top-nav-button"),
   pageWorkspace: document.getElementById("page-workspace"),
+  pageSettings: document.getElementById("page-settings"),
   pageHelp: document.getElementById("page-help"),
+  settingsForm: document.getElementById("settings-form"),
+  settingsRefresh: document.getElementById("settings-refresh"),
+  settingsMessage: document.getElementById("settings-message"),
+  settingsSummary: document.getElementById("settings-summary"),
+  cfgAliyunId: document.getElementById("cfg-aliyun-id"),
+  cfgAliyunIdHint: document.getElementById("cfg-aliyun-id-hint"),
+  cfgAliyunSecret: document.getElementById("cfg-aliyun-secret"),
+  cfgAliyunSecretHint: document.getElementById("cfg-aliyun-secret-hint"),
+  cfgDashKey: document.getElementById("cfg-dash-key"),
+  cfgDashKeyHint: document.getElementById("cfg-dash-key-hint"),
+  cfgDashBase: document.getElementById("cfg-dash-base"),
+  cfgDashModel: document.getElementById("cfg-dash-model"),
+  cfgLlmEnabled: document.getElementById("cfg-llm-enabled"),
+  cfgTtsRate: document.getElementById("cfg-tts-rate"),
+  cfgTtsVolume: document.getElementById("cfg-tts-volume"),
   tabDownloads: document.getElementById("tab-downloads"),
   tabIssues: document.getElementById("tab-issues"),
 };
@@ -691,7 +721,9 @@ function bindTopNav() {
       const page = btn.dataset.page;
       els.topNavButtons.forEach((b) => b.classList.toggle("active", b === btn));
       if (els.pageWorkspace) els.pageWorkspace.hidden = page !== "workspace";
+      if (els.pageSettings) els.pageSettings.hidden = page !== "settings";
       if (els.pageHelp) els.pageHelp.hidden = page !== "help";
+      if (page === "settings") loadSettings();
     });
   });
 }
@@ -755,6 +787,75 @@ async function playChapter(bookId, index) {
   } catch (err) {
     alert(sanitizeDisplayText(err.message));
   }
+}
+
+function renderSettings(data) {
+  if (!data) return;
+  els.cfgAliyunId.value = "";
+  els.cfgAliyunIdHint.textContent = data.aliyun_configured
+    ? "已配置；如需更换请重新粘贴"
+    : "未配置；必须填写才能执行 PDF 转 Word";
+  els.cfgAliyunSecret.value = "";
+  els.cfgAliyunSecretHint.textContent = data.aliyun_access_key_secret_configured
+    ? "已配置；如需更换请重新粘贴"
+    : "未配置；必须填写才能执行 PDF 转 Word";
+  els.cfgDashKey.value = "";
+  els.cfgDashKeyHint.textContent = data.dashscope_api_key_configured
+    ? "已配置；如需更换请重新粘贴"
+    : "未配置；可关闭扫描件页码 AI 识别，或填写识别码获得更好的页码检查";
+  els.cfgDashBase.value = "";
+  els.cfgDashModel.value = data.dash_model_name || "qwen3.6-plus";
+  els.cfgLlmEnabled.checked = !!data.llm_page_number_enabled;
+  els.cfgTtsRate.value = data.tts_rate || "+0%";
+  els.cfgTtsVolume.value = data.tts_volume || "+0%";
+
+  const aliyun = data.aliyun_configured ? "✅ PDF 转 Word 已配置" : "⚠️ PDF 转 Word 未配置";
+  const vision = data.vision_configured ? "✅ AI 页码识别已配置" : "⚠️ AI 页码识别未完整配置";
+  els.settingsSummary.innerHTML = `
+    <strong>当前状态</strong>
+    <span>${aliyun}</span>
+    <span>${vision}</span>
+    <span>密钥内容已隐藏，保存后会立即用于后续处理。</span>
+  `;
+}
+
+async function loadSettings() {
+  if (!els.settingsForm) return;
+  try {
+    els.settingsMessage.textContent = "正在读取…";
+    const data = await api.getSettings();
+    renderSettings(data);
+    els.settingsMessage.textContent = "";
+  } catch (err) {
+    els.settingsMessage.textContent = sanitizeDisplayText(err.message || "读取配置失败");
+  }
+}
+
+function bindSettingsForm() {
+  if (!els.settingsForm) return;
+  els.settingsRefresh.addEventListener("click", loadSettings);
+  els.settingsForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      aliyun_access_key_id: els.cfgAliyunId.value.trim() || null,
+      aliyun_access_key_secret: els.cfgAliyunSecret.value.trim() || null,
+      dashscope_api_key: els.cfgDashKey.value.trim() || null,
+      dash_api_base_url: els.cfgDashBase.value.trim() || null,
+      dash_model_name: els.cfgDashModel.value.trim() || "qwen3.6-plus",
+      llm_page_number_enabled: els.cfgLlmEnabled.checked,
+      tts_rate: els.cfgTtsRate.value.trim() || "+0%",
+      tts_volume: els.cfgTtsVolume.value.trim() || "+0%",
+    };
+    try {
+      els.settingsMessage.textContent = "正在保存…";
+      const data = await api.saveSettings(payload);
+      renderSettings(data);
+      await refreshHealth();
+      els.settingsMessage.textContent = "已保存并生效";
+    } catch (err) {
+      els.settingsMessage.textContent = sanitizeDisplayText(err.message || "保存配置失败");
+    }
+  });
 }
 
 function updateSelectedFileUI() {
@@ -871,6 +972,7 @@ els.deleteBtn.addEventListener("click", async () => {
   hideProcessingUI();
   bindTopNav();
   bindTabs();
+  bindSettingsForm();
   bindUploadPicker();
   await refreshHealth();
   await initVoices();
