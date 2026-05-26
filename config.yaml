@@ -1,0 +1,63 @@
+input_dir: ./input
+output_dir: ./output
+workdir: ./workdir
+logs_dir: ./logs
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  reload: false
+
+pdf:
+  max_part_size_mb: 80
+  auto_split: true
+  quality_check: true
+  detect_duplicate_pages: true
+  detect_rotation: true
+  detect_blur: true
+  detect_page_number_order: true
+  blur_threshold: 100.0    # 拉普拉斯方差阈值，越小越模糊
+  blank_pixel_ratio: 0.995 # 高于该比例视为接近全白
+  thumbnail_dpi: 72
+
+aliyun_docmind:
+  endpoint: docmind-api.cn-hangzhou.aliyuncs.com
+  region: cn-hangzhou
+  timeout_minutes: 60
+  poll_interval_seconds: 5
+  max_retries: 3
+  # 阿里云国内服务通常不需要走系统代理；若必须走代理把此项改为 true
+  use_system_proxy: false
+
+cleaning:
+  mode: full_text
+  remove_headers_footers: true
+  remove_page_numbers: true
+  remove_extra_spaces: true
+  merge_broken_paragraphs: true
+  remove_images: true
+  normalize_punctuation: true
+  min_repeat_header_count: 3      # 高于该次数才被识别为页眉/页脚
+  header_footer_max_length: 30    # 短文本才有可能是页眉页脚
+
+chapter:
+  detect_chapters: true
+  fallback_max_chars_per_chapter: 8000
+  min_chapter_chars: 200          # 太短的"章节"会被合并到下一节
+
+epub:
+  enabled: true
+  title_from_book_name: true
+  language: zh-CN
+  include_toc: true
+
+text_to_speech:
+  enabled: true
+  provider: edge
+  voice: zh-CN-XiaoxiaoNeural
+  rate: "+0%"
+  volume: "+0%"
+  max_chars_per_segment: 4000
+  output_format: mp3
+  zip_audio: true
+  concurrency: 2

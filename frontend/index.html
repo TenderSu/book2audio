@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>book2audio · 纸质书转可听电子书</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">📖🎧</span>
+      <div>
+        <h1>book2audio</h1>
+        <p>把扫描 PDF 变成可读、可听的电子书</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <nav class="top-nav" aria-label="主导航">
+        <button class="top-nav-button active" data-page="workspace" type="button">工作台</button>
+        <button class="top-nav-button" data-page="help" type="button">使用说明与原理</button>
+      </nav>
+      <div class="health" id="health">检查服务状态…</div>
+    </div>
+  </header>
+
+  <main class="layout app-page" id="page-workspace">
+    <aside class="sidebar">
+      <div class="card">
+        <h2>新建书籍</h2>
+        <form id="create-form" class="form">
+          <label>书名
+            <input id="title" type="text" placeholder="例如：苏东坡传" required />
+          </label>
+          <label>作者
+            <input id="author" type="text" placeholder="可选" />
+          </label>
+          <label>朗读音色
+            <select id="voice"></select>
+          </label>
+          <button type="submit" class="primary">创建项目</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>书籍列表</h2>
+        <button id="refresh-books" class="ghost small">刷新</button>
+        <ul id="book-list" class="book-list"></ul>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="card" id="empty-state">
+        <h2>选择或新建一本书</h2>
+        <p>左侧列表中点击书籍即可查看处理详情。或新建一个书籍项目并上传 PDF 开始处理。</p>
+        <ol class="steps">
+          <li>新建书籍项目</li>
+          <li>上传扫描得到的 PDF</li>
+          <li>点击「开始处理」</li>
+          <li>等待自动完成 PDF 质检（含 AI 页码识别）→ AI 转换 → 文本清洗 → 章节切分 → EPUB → MP3</li>
+          <li>试听 / 下载 / 导入微信读书</li>
+        </ol>
+      </div>
+
+      <div class="card detail-card" id="detail-card" hidden>
+        <header class="detail-header">
+          <div>
+            <h2 id="detail-title">书名</h2>
+            <p class="muted">
+              <span id="detail-author"></span>
+              <span class="dot">·</span>
+              <span id="detail-id"></span>
+            </p>
+          </div>
+          <div class="actions">
+            <button id="start-button" class="primary" disabled>开始处理</button>
+            <button id="resume-button" class="ghost" hidden>重新处理</button>
+            <button id="delete-button" class="danger ghost">删除项目</button>
+          </div>
+        </header>
+
+        <section class="upload">
+          <h3>1. 上传 PDF</h3>
+          <div class="upload-row upload-row-enhanced">
+            <input class="file-input-hidden" type="file" id="pdf-input" accept="application/pdf" />
+            <label class="upload-dropzone" for="pdf-input" id="pdf-dropzone">
+              <span class="upload-icon">📄</span>
+              <span class="upload-title">点击选择 PDF 文件</span>
+              <span class="upload-subtitle">支持扫描版或电子版 PDF，选择后再点右侧上传</span>
+              <span class="upload-file-name" id="selected-file-name">尚未选择文件</span>
+            </label>
+            <button id="upload-button" class="primary upload-action">上传 PDF</button>
+          </div>
+          <div id="upload-progress" class="upload-progress muted"></div>
+          <p id="upload-info" class="muted"></p>
+        </section>
+
+        <section class="status">
+          <h3>2. 处理状态</h3>
+
+          <div id="processing-panel" class="processing-panel" hidden>
+            <div class="processing-spinner" aria-hidden="true"></div>
+            <div class="processing-body">
+              <p class="processing-title" id="processing-title">正在处理，请稍候…</p>
+              <p class="processing-message" id="processing-message"></p>
+              <p class="processing-hint muted" id="processing-hint" hidden></p>
+              <p class="processing-elapsed muted" id="processing-elapsed"></p>
+            </div>
+          </div>
+
+          <ol class="pipeline-steps" id="pipeline-steps" hidden aria-label="处理步骤"></ol>
+
+          <div class="progress-wrap">
+            <div class="progress">
+              <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <span class="progress-pct muted" id="progress-pct">0%</span>
+          </div>
+          <p id="progress-text" class="muted">尚未开始处理</p>
+        </section>
+
+        <nav class="tabs" role="tablist" aria-label="详情面板">
+          <button class="tab-button active" data-tab="downloads" type="button">下载与试听</button>
+          <button class="tab-button" data-tab="issues" type="button">
+            问题报告
+            <span class="issue-badge" id="issue-badge" hidden>0</span>
+          </button>
+        </nav>
+
+        <div class="tab-panel" id="tab-downloads">
+          <section class="downloads">
+            <h3>下载</h3>
+            <div class="download-grid" id="downloads"></div>
+          </section>
+
+          <section class="player">
+            <h3>章节试听</h3>
+            <p class="muted player-hint">试听列表与 EPUB 目录一致：能识别「第一章」等标题则按章节，否则按字数自动分节（见问题报告）。</p>
+            <div class="player-layout">
+              <ul id="chapter-list" class="chapter-list"></ul>
+              <div class="reader">
+                <h4 id="current-chapter-title">点击左侧章节</h4>
+                <audio id="audio-player" controls preload="none"></audio>
+                <pre id="chapter-text" class="chapter-text"></pre>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-panel" id="tab-issues" hidden>
+          <section class="issues">
+            <h3>本次处理过程中发现的问题</h3>
+            <p id="error-text" class="error issue-fatal" hidden></p>
+            <div id="issues-content"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <main class="help-page app-page" id="page-help" hidden>
+    <section class="card help-hero">
+      <div>
+        <p class="eyebrow">使用说明</p>
+        <h2>把一本扫描 PDF 变成可读、可听、可下载的电子书包</h2>
+        <p class="help-lead">这个系统适合把纸质书扫描件处理成 EPUB、清洗后的 DOCX，以及按章节生成的音频。你只需要创建书籍项目、上传 PDF、点击开始处理，后续质检、转换、清洗、分章和语音合成都自动完成。</p>
+      </div>
+      <div class="help-summary-card">
+        <strong>推荐流程</strong>
+        <span>新建书籍 → 上传 PDF → 开始处理 → 查看问题报告 → 下载 EPUB / DOCX / 音频</span>
+      </div>
+    </section>
+
+    <section class="card help-section">
+      <h2>一、如何使用</h2>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <span class="step-number">1</span>
+          <h3>新建书籍项目</h3>
+          <p>在左侧填写书名、作者和朗读音色。书名会用于输出目录和 EPUB 标题，作者可不填。</p>
+        </article>
+        <article class="guide-card">
+          <span class="step-number">2</span>
+          <h3>上传 PDF</h3>
+          <p>点击大号上传区域选择 PDF，再点击「上传 PDF」。支持扫描版 PDF，也支持带文本层的电子版 PDF。</p>
+        </article>
+        <article class="guide-card">
+          <span class="step-number">3</span>
+          <h3>开始处理</h3>
+          <p>点击「开始处理」后，系统会依次执行 PDF 质检、AI 转换、文本清洗、章节切分、EPUB 生成和音频生成。</p>
+        </article>
+        <article class="guide-card">
+          <span class="step-number">4</span>
+          <h3>查看问题报告</h3>
+          <p>如果发现空白页、模糊页、疑似重复页、页码异常或生成失败，都会集中展示在「问题报告」里。</p>
+        </article>
+        <article class="guide-card">
+          <span class="step-number">5</span>
+          <h3>试听与下载</h3>
+          <p>处理完成后，可以在「下载与试听」里预览章节音频，下载 EPUB、原始 DOCX 和清洗后 DOCX。</p>
+        </article>
+        <article class="guide-card">
+          <span class="step-number">6</span>
+          <h3>人工复核</h3>
+          <p>扫描件 OCR 不可能 100% 准确。建议重点复核问题报告提到的页码、章节标题和生成失败的章节。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card help-section">
+      <h2>二、每个处理环节的原理</h2>
+      <div class="principle-list">
+        <article>
+          <h3>PDF 质检</h3>
+          <p>系统会渲染每页缩略图，检测空白页、模糊页、旋转页、尺寸异常和疑似重复页。重复页不再只看粗略版式，而是结合文本指纹和更细的视觉指纹，减少把相似排版误判为重复的情况。</p>
+        </article>
+        <article>
+          <h3>页码顺序检测</h3>
+          <p>对带文本层的 PDF，会优先从页眉页脚提取页码并检查是否递增；扫描件则在转换后再尝试从 OCR 文本里识别页码。检测结果只作为风险提示，不会自动删除页面。</p>
+        </article>
+        <article>
+          <h3>AI 文档转换</h3>
+          <p>扫描 PDF 会交给文档识别服务转换成 DOCX。这个阶段的目标不是保留完美排版，而是尽量拿到完整、顺序正确的文字内容。</p>
+        </article>
+        <article>
+          <h3>文本提取与清洗</h3>
+          <p>系统从 DOCX 中抽取段落，删除多余空行、页码、重复页眉页脚，合并被 OCR 打断的自然段，并做基础标点和空格规范化。</p>
+        </article>
+        <article>
+          <h3>章节识别</h3>
+          <p>优先识别「第一章」「第二节」「序」「前言」「后记」等标题。如果没有明显章节标题，会按固定字数自动切分，保证 EPUB 和音频仍可生成。</p>
+        </article>
+        <article>
+          <h3>EPUB 生成</h3>
+          <p>系统把清洗后的章节文本写入 EPUB，每个章节一个 HTML 文件，并生成目录。EPUB 适合导入微信读书或其他电子书阅读器继续阅读。</p>
+        </article>
+        <article>
+          <h3>语音合成</h3>
+          <p>每个章节会按长度拆成小段，分别调用语音合成，再合并为章节音频。这样即使某一章失败，也能尽量保留其他章节的结果。</p>
+        </article>
+        <article>
+          <h3>问题报告</h3>
+          <p>所有需要用户关注的风险、警告和失败原因都会汇总到问题报告。下载区只负责展示可用产物和试听入口，不再混杂错误详情。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card help-section">
+      <h2>三、使用建议</h2>
+      <ul class="help-tips">
+        <li>扫描 PDF 尽量保证页面平整、清晰、无遮挡，避免大面积阴影。</li>
+        <li>如果问题报告提示页码异常，先打开原 PDF 对照，不要直接删除页面。</li>
+        <li>EPUB 是推荐的阅读产物；DOCX 更适合人工修订；音频适合通勤或碎片时间收听。</li>
+        <li>处理页数较多的书时，AI 转换和音频生成会比较慢，期间不要重复点击开始处理。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span>本地运行 · 配置见 .env / config.yaml · 输出保存在 output/&lt;book_id&gt;</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

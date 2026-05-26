@@ -1,0 +1,37 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+env/
+.eggs/
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Project data
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+workdir/*
+!workdir/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Misc
+*.log
+*.tmp
